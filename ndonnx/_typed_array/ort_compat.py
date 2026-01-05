@@ -18,11 +18,11 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from functools import partial
 from warnings import warn
 
+import ml_dtypes
 import numpy as np
 import spox.opset.ai.onnx.ml.v4 as ml
 import spox.opset.ai.onnx.v21 as op
 from spox import Var
-from spox.opset.ai.onnx.v21 import abs as abs
 from spox.opset.ai.onnx.v21 import add as add
 from spox.opset.ai.onnx.v21 import and_ as and_
 from spox.opset.ai.onnx.v21 import bitwise_and as bitwise_and
@@ -187,6 +187,8 @@ def _warn_lossy(fun_name: str, unsupported: np.dtype, via: type[np.generic]):
         f"'{fun_name}' is not implemented for '{unsupported}' in onnxruntime. A lossy cast to '{np.dtype(via)}' is used instead"
     )
 
+
+abs = _wrap_unary(op.abs, {(ml_dtypes.bfloat16,): np.float32})
 
 _mapping_float_only: _MappingDictType = {(np.float64,): Warn(np.float32)}
 acos = _wrap_unary(op.acos, _mapping_float_only)

@@ -1,4 +1,4 @@
-# Copyright (c) QuantCo 2023-2025
+# Copyright (c) QuantCo 2023-2026
 # SPDX-License-Identifier: BSD-3-Clause
 
 import importlib.util
@@ -31,6 +31,7 @@ from ._typed_array.onnx import (
     uint16,
     uint32,
     uint64,
+    bfloat16,
     float16,
     float32,
     float64,
@@ -222,6 +223,7 @@ __all__ = [
     "uint16",
     "uint32",
     "uint64",
+    "bfloat16",
     "float16",
     "float32",
     "float64",
