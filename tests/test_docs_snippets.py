@@ -2,20 +2,28 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 import re
+import textwrap
 from pathlib import Path
 
 import pytest
 
 DOCS_DIR = Path(__file__).parent.parent / "docs"
 
-_PYTHON_FENCE = re.compile(r"^```python\n(.*?)^```$", re.MULTILINE | re.DOTALL)
+# Fences may be indented (e.g. inside admonitions); the closing fence must match.
+_PYTHON_FENCE = re.compile(
+    r"^(?P<indent> *)```python\n(?P<source>.*?)^(?P=indent)```$",
+    re.MULTILINE | re.DOTALL,
+)
 
 
 def _python_blocks(path: Path) -> list[tuple[int, str]]:
     """Return the zero-based starting line and source of each Python fence block."""
     text = path.read_text()
     return [
-        (text.count("\n", 0, match.start(1)), match.group(1))
+        (
+            text.count("\n", 0, match.start("source")),
+            textwrap.dedent(match.group("source")),
+        )
         for match in _PYTHON_FENCE.finditer(text)
     ]
 
