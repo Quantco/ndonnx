@@ -39,7 +39,7 @@ onnx.save_model(model_proto, "example.onnx")  # (5)!
 
 1. Create an argument array that will later be used as a graph input.
 2. Create an array with constant values. `b` has data type `int64`, ndonnx's default integer data type.
-3. Perform any operations supported by the array-API. The `result` object contains the full computational graph with all constant values. The resulting data type and shape are inferred.
+3. Perform any operations supported by the array-API. The `result` object contains the full computational graph with all constant values. Its data type and shape are inferred: `b` is broadcast against `a`, yielding the shape `("N", 2)`.
 4. Export the computational graph to an `onnx.ModelProto` object.
 5. Serialize the model to a file.
 
