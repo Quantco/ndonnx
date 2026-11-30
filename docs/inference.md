@@ -1,4 +1,4 @@
-# Inference Utilities
+# Inference utilities
 
 ndonnx addresses the challenge of converting models naturally expressed
 using arrays into ONNX. It provides a relatively high level API and

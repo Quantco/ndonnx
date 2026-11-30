@@ -1,4 +1,4 @@
-# Data Types
+# Data types
 
 ndonnx currently exposes the following data types.
 "Primitive" data types have a directly corresponding data type in the ONNX standard.

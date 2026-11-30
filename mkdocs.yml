@@ -75,7 +75,7 @@ nav:
       - Adding metadata to an artifact: adding-metadata.md
       - Experimental features: experimental.md
   - How it works: how-it-works.md
-  - API Documentation:
+  - API documentation:
       - Array: api/array.md
       - Data types: api/data-types.md
       - Building ONNX models: api/building.md

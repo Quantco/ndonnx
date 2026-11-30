@@ -19,7 +19,7 @@ Only arrays created with [ndonnx.argument][] may be used as `inputs` in [ndonnx.
 Constant arrays are constructed using [creation functions](api/creation-functions.md) such as [ndonnx.asarray][] or [ndonnx.ones][].
 Even if the concrete value of an array may only be known at inference time, any ndonnx array object always has a known data type and dimensionality.
 Each individual dimension may be static (e.g. `2`), symbolic (e.g. `"N"`), or unknown (`None`).
-This allows ndonnx to perform full type and shape inference at every operation which allows for precise error reporting and interactive debugging.
+This allows ndonnx to perform full type and shape inference at every operation, enabling precise error reporting and interactive debugging.
 
 The following snippet puts all of the above information into action:
 
@@ -43,4 +43,4 @@ onnx.save_model(model_proto, "example.onnx")  # (5)!
 4. Export the computational graph to an `onnx.ModelProto` object.
 5. Serialize the model to a file.
 
-[^1]: ndonnx is built on top of [spox](https://github.com/Quantco/spox) which technically does the tracing.
+[^1]: ndonnx is built on top of [Spox](https://github.com/Quantco/spox), which technically does the tracing.
