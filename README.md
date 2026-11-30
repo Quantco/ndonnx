@@ -43,7 +43,7 @@ pytest tests -n auto
 
 It has a couple of key features:
 
-- It implements the [Array API](https://data-apis.org/array-api/) standard. Standard-compliant code can be executed without changes across numerous backends such as NumPy, JAX and now ndonnx.
+- It implements the [array-API](https://data-apis.org/array-api/) standard. Standard-compliant code can be executed without changes across numerous backends such as NumPy, JAX and now ndonnx.
 
   ```python
   import numpy as np

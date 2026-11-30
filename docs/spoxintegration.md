@@ -7,6 +7,11 @@ interoperability with the lower level interface Spox has when needed.
 
 ## When is it useful to interoperate with Spox?
 
+Spox exposes ONNX operators as Python functions following precisely the API of the ONNX specification.
+However, the ONNX specification and thus the functions exported by Spox do not follow the [array-API](https://data-apis.org/array-api/), making reuse of existing code difficult.
+It is therefore advisable to write the bulk of converter code in ndonnx or higher level frameworks, and only to drop down to Spox when precise interaction with the built graph is required.
+This includes:
+
 1.  You want to directly access an ONNX operator that describes your
     intent. High level operators like
     [LSTM](https://github.com/onnx/onnx/blob/main/docs/Operators.md#LSTM)
