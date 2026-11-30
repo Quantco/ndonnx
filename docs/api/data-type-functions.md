@@ -1,8 +1,8 @@
 # Data type functions
 
-See the corresponding section of the [Array API standard](https://data-apis.org/array-api/latest/API_specification/data_type_functions.html).
+See the corresponding section of the [array-API standard](https://data-apis.org/array-api/latest/API_specification/data_type_functions.html).
 
-The functions `from_numpy_dtype` and `to_nullable_dtype` are not part of the Array API standard.
+The functions `from_numpy_dtype` and `to_nullable_dtype` are not part of the array-API standard.
 
 <!-- prettier-ignore -->
 ::: ndonnx

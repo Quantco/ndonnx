@@ -3,7 +3,7 @@
 ndonnx currently exposes the following data types.
 "Primitive" data types have a directly corresponding data type in the ONNX standard.
 
-| Name          | Description                                                      | Array API | ONNX primitive |
+| Name          | Description                                                      | Array-API | ONNX primitive |
 | ------------- | ---------------------------------------------------------------- | --------- | -------------- |
 | `float16`     | 16-bit floating point number                                     | Yes       | Yes            |
 | `float32`     | 32-bit floating point number                                     | Yes       | Yes            |

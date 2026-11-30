@@ -5,7 +5,7 @@
 [![conda-forge](https://img.shields.io/conda/vn/conda-forge/ndonnx?style=flat-square&logoColor=white&logo=conda-forge)](https://anaconda.org/conda-forge/ndonnx)
 [![pypi](https://img.shields.io/pypi/v/ndonnx.svg?logo=pypi&logoColor=white)](https://pypi.org/project/ndonnx)
 
-An ONNX-backed array library that is compliant with the [Array API](https://data-apis.org/array-api/) standard.
+An ONNX-backed array library that is compliant with the [array-API](https://data-apis.org/array-api/) standard.
 
 ## Installation
 
@@ -28,7 +28,7 @@ You can install the package in development mode using:
 git clone https://github.com/quantco/ndonnx
 cd ndonnx
 
-# For Array API tests
+# For array-API tests
 git submodule update --init --recursive
 
 pixi shell
@@ -91,9 +91,9 @@ It has a couple of key features:
 
 In the future we will be enabling a stable API for an extensible data type system. This will allow users to define their own data types and operations on arrays with these data types.
 
-## Array API coverage
+## Array-API coverage
 
-Array API compatibility is tested against the official `array-api-tests` suite.
+Array-API compatibility is tested against the official `array-api-tests` suite.
 Missing coverage is tracked in the `skips.txt` file.
 Contributions are welcome!
 

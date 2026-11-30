@@ -1,7 +1,7 @@
 # Welcome to ndonnx's documentation!
 
-ndonnx is an ONNX-backed Python array library that implements the [Array
-API standard](https://data-apis.org/array-api/latest/).
+ndonnx is an ONNX-backed Python array library that implements the [array-API
+standard](https://data-apis.org/array-api/latest/).
 ndonnx can be used to export large existing NumPy code bases to ONNX with minimal effort.
 It was designed from the ground up with the following priorities in mind:
 

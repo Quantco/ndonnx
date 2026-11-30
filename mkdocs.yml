@@ -1,5 +1,5 @@
 site_name: ndonnx
-site_description: Export Array API compliant code to ONNX
+site_description: Export array-API-compliant code to ONNX
 site_url: https://ndonnx.readthedocs.io/
 theme:
   palette:

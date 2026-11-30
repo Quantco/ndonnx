@@ -6,7 +6,7 @@ version_scheme = "post-release"
 
 [project]
 name = "ndonnx"
-description = "ONNX backed array library compliant with Array API standard."
+description = "ONNX-backed array library compliant with the array-API standard."
 readme = "README.md"
 dynamic = ["version"]
 authors = [

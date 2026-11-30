@@ -6,7 +6,7 @@ started with the library.
 ## Array Programming
 
 ndonnx will feel familiar to users of libraries like NumPy since it
-implements a superset of the Array API standard. The complete Array API
+implements a superset of the array-API standard. The complete array-API
 specification can be found
 [elsewhere](https://data-apis.org/array-api/latest/API_specification/index.html).
 Additional parts of the API specific to ndonnx are listed
@@ -38,7 +38,7 @@ c = ndx.argument(shape=("N", "M"), dtype=ndx.utf8)
 
 The top-level `ndonnx` namespace contains various functions such as
 [ndonnx.sum][] that are mandated by the
-Array API standard. Additional functions that go beyond the standard may
+array-API standard. Additional functions that go beyond the standard may
 be found in the [ndonnx.extensions][] module.
 
 ```python
@@ -47,7 +47,7 @@ import ndonnx.extensions as nde
 
 a = ndx.asarray([1, 2, 3])
 
-# Functions and operators as defined by the Array API
+# Functions and operators as defined by the array-API
 b = ndx.min(a)
 print(b) # array(data: 1, dtype=int64)
 
@@ -58,7 +58,7 @@ print(c) # array(data: [True, False, True], dtype=bool)
 
 ### Slicing, Indexing, and Broadcasting
 
-Slicing, indexing, and broadcasting are also defined by the Array API
+Slicing, indexing, and broadcasting are also defined by the array-API
 standard and will thus feel familiar to NumPy users.
 
 ```python
@@ -77,7 +77,7 @@ print(c) # array(data: [6, 7], dtype=int64)
 
 ### Data Types
 
-ndonnx provides not only Array API compliant data types but also strings
+ndonnx provides not only array-API-compliant data types but also strings
 and nullable variants. You can find a full list
 [here](api/data-types.md).
 
@@ -97,9 +97,9 @@ c = b + ndx.asarray([1, 2, 3])
 print(c) # array(data: [2, 4, 6], mask: [False, True, False], dtype=nint64)
 ```
 
-## Writing Array API compliant code
+## Writing array-API-compliant code
 
-Writing code in a strictly Array API compliant fashion makes it
+Writing code in a strictly array-API-compliant fashion makes it
 instantly reusable across many different array backend libraries like
 NumPy, JAX, PyTorch and now ndonnx.
 

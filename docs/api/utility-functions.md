@@ -1,6 +1,6 @@
 # Utility functions
 
-See the corresponding section of the [Array API standard](https://data-apis.org/array-api/latest/API_specification/utility_functions.html).
+See the corresponding section of the [array-API standard](https://data-apis.org/array-api/latest/API_specification/utility_functions.html).
 
 <!-- prettier-ignore -->
 ::: ndonnx

@@ -123,7 +123,7 @@
 
 **Bug fix**
 
-- [ndonnx.take][] and [ndonnx.take_along_axis][] now validate their `indices` and `axis` arguments in adherence with the Array API standard.
+- [ndonnx.take][] and [ndonnx.take_along_axis][] now validate their `indices` and `axis` arguments in adherence with the array-API standard.
 
 ## 0.17.4 (2026-03-23)
 
@@ -224,7 +224,7 @@
 - [ndonnx.where][] now promotes time units between the two branches.
 - Addition, multiplication, division, and subtraction between arrays with timedelta or datetime data types now support promotion between time units.
 - Comparison operations between arrays with timedelta or datetime data types now support promotion between time units.
-- Added `ndonnx.__array_api_version__` reporting the latest supported version of the Array API specification.
+- Added `ndonnx.__array_api_version__` reporting the latest supported version of the array-API specification.
 
 ## 0.12.0 (2025-05-15)
 
@@ -234,7 +234,7 @@
 
 **New features**
 
-- Support the 2024.12 version of the Array API (except `nextafter`).
+- Support the 2024.12 version of the array-API (except `nextafter`).
 
 ## 0.11.0 (2025-05-08)
 
@@ -256,8 +256,8 @@ Technical release to address a PyPI publishing issue.
 
 - Removed the deprecated `ndonnx.promote_nullable()` function. Use [ndonnx.extensions.make_nullable][] instead.
 - The existing (private) tooling to define custom data types has been removed.
-- The `ndonnx.Array.len()` member function has been removed since it is neither defined by `numpy.ndarray` nor the Array API.
-- [ndonnx.Array.size][] now returns `int | None` in accordance with the Array API rather than an [Array][ndonnx.Array] instance.
+- The `ndonnx.Array.len()` member function has been removed since it is neither defined by `numpy.ndarray` nor the array-API.
+- [ndonnx.Array.size][] now returns `int | None` in accordance with the array-API rather than an [Array][ndonnx.Array] instance.
 
 **Bug fixes**
 
@@ -272,7 +272,7 @@ Technical release to address a PyPI publishing issue.
 **New features**
 
 - ndonnx gained partial support for `float16` data types.
-- The following functions are now exposed in the ndonnx namespace in accordance with the Array API standard:
+- The following functions are now exposed in the ndonnx namespace in accordance with the array-API standard:
   - `ndonnx.__array_namespace_info__()`
   - [ndonnx.maximum][]
   - [ndonnx.minimum][]
@@ -300,7 +300,7 @@ Technical release to address a PyPI publishing issue.
   - [put][ndonnx.extensions.put]
   - `shape()` (deprecated in favor of [ndonnx.Array.dynamic_shape][])
   - [static_map][ndonnx.extensions.static_map]
-- Arrays now expose the [ndonnx.Array.device][] property to improve Array API compatibility. Note that serializing an ONNX model inherently postpones device placement decisions to the runtime so currently one abstract device is supported.
+- Arrays now expose the [ndonnx.Array.device][] property to improve array-API compatibility. Note that serializing an ONNX model inherently postpones device placement decisions to the runtime so currently one abstract device is supported.
 - The [Array][ndonnx.Array] object gained the following member functions:
   - [disassemble][ndonnx.Array.disassemble]
   - [dynamic_shape][ndonnx.Array.dynamic_shape]
@@ -403,14 +403,14 @@ Technical release to address a PyPI publishing issue.
 
 - Numerical operations like [sin][ndonnx.sin] now raise `UnsupportedOperationError` when invoked using invalid data types like `ndx.utf8` rather than implicitly casting.
 - Fixes bug causing a promotion error when implementing numerical operations like [add][ndonnx.add] that involve type promotion.
-- Fixes scalar promotion logic to more accurately reflect the Array API standard. Promotion requires at least one array to be present and scalars adopt the dtype of the arrays being promoted with it. `ndx.utf8` and `ndx.nutf8` cannot be promoted with any other dtypes.
+- Fixes scalar promotion logic to more accurately reflect the array-API standard. Promotion requires at least one array to be present and scalars adopt the dtype of the arrays being promoted with it. `ndx.utf8` and `ndx.nutf8` cannot be promoted with any other dtypes.
 - Fixes failure when broadcasting nullable data type arrays together in [broadcast_arrays][ndonnx.broadcast_arrays].
 
 ## 0.6.1 (2024-07-12)
 
 **Bug fixes**
 
-- Division now complies more strictly with the Array API standard by returning a floating-point result regardless of input data types.
+- Division now complies more strictly with the array-API standard by returning a floating-point result regardless of input data types.
 
 ## 0.6.0 (2024-07-11)
 
@@ -426,11 +426,11 @@ Technical release to address a PyPI publishing issue.
 
 **Bug fixes**
 
-- `__array_namespace__` now accepts the optional `api_version` argument to specify the version of the Array API to use.
+- `__array_namespace__` now accepts the optional `api_version` argument to specify the version of the array-API to use.
 
 ## 0.4.0 (2024-05-16)
 
 **Breaking changes**
 
 - The constant propagated value is no longer accessed from the `eager_value` property but instead the `to_numpy()` method.
-- Non Array API functions have been moved to the `ndonnx.additional` namespace.
+- Non-array-API functions have been moved to the `ndonnx.additional` namespace.

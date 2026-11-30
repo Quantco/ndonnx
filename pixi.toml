@@ -1,6 +1,6 @@
 [workspace]
 name = "ndonnx"
-description = "ONNX backed array library compliant with Array API standard."
+description = "ONNX-backed array library compliant with the array-API standard."
 channels = ["conda-forge"]
 platforms = ["osx-arm64", "linux-64", "linux-aarch64", "win-64"]
 

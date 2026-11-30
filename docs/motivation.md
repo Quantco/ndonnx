@@ -1,7 +1,6 @@
 # Why we created ndonnx
 
-ndonnx is an implementation of the [Array
-API](https://data-apis.org/array-api/latest/) standard backed by
+ndonnx is an implementation of the [array-API](https://data-apis.org/array-api/latest/) standard backed by
 [ONNX](https://onnx.ai/).
 
 We believe that ONNX is a flexible, performant way to take machine
@@ -19,7 +18,6 @@ ONNX operators using a library like
 maintain as the host library evolves and the latest API changes need to
 be mirrored.
 
-We identified that an [Array
-API](https://data-apis.org/array-api/latest/) standard compliant
+We identified that an [array-API](https://data-apis.org/array-api/latest/)-compliant
 interface to ONNX would solve these problems by uniting these APIs while
 retaining complete development flexibility.

@@ -1,6 +1,6 @@
 # Constants
 
-See the corresponding section of the [Array API standard](https://data-apis.org/array-api/latest/API_specification/constants.html).
+See the corresponding section of the [array-API standard](https://data-apis.org/array-api/latest/API_specification/constants.html).
 
 <!-- prettier-ignore -->
 ::: ndonnx
