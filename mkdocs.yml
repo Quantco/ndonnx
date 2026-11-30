@@ -44,7 +44,7 @@ plugins:
             - https://numpy.org/doc/stable/objects.inv
             - https://onnx.ai/onnx/objects.inv
           # https://mkdocstrings.github.io/python
-          paths: [ndonnx]
+          paths: [.]
           options:
             filters:
               - "!^_" # Disable all single underscore methods ("protected")
