@@ -27,7 +27,7 @@ The following snippet puts all of the above information into action:
 import ndonnx as ndx
 import onnx
 
-a = ndx.argument(shape=("N", 2), dtype=ndx.float64)  # (1)!
+a = ndx.argument(shape=("N", 2), dtype=ndx.int32)  # (1)!
 b = ndx.asarray([1, 2])  # (2)!
 
 result = (a + b) * 2  # (3)!
@@ -39,7 +39,7 @@ onnx.save_model(model_proto, "example.onnx")  # (5)!
 
 1. Create an argument array that will later be used as a graph input.
 2. Create an array with constant values. `b` has data type `int64`, ndonnx's default integer data type.
-3. Perform any operations supported by the array-API. The `result` object contains the full computational graph with all constant values. Its data type and shape are inferred: `b` is broadcast against `a`, yielding the shape `("N", 2)`.
+3. Perform any operations supported by the array-API. The `result` object contains the full computational graph with all constant values. Its data type and shape are inferred: `b` is broadcast against `a`, yielding the shape `("N", 2)`, and the data type `int64` follows from the array-API [type promotion rules](https://data-apis.org/array-api/latest/API_specification/type_promotion.html).
 4. Export the computational graph to an `onnx.ModelProto` object.
 5. Serialize the model to a file.
 
