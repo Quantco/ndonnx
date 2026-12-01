@@ -2893,84 +2893,92 @@ def broadcast_arrays(*arrays: TY_ARRAY_BASE) -> tuple[TY_ARRAY_BASE, ...]:
 def _matmul_mitigate_zero_sized(
     a: TY_ARRAY_NUMBER, b: TY_ARRAY_NUMBER
 ) -> TY_ARRAY_NUMBER:
-    """Mitigate onnxruntime bug for inputs with 0-length inputs to matmul."""
+    """'MatMul' with mitigations for onnxruntime bugs on zero-sized inputs.
 
-    # Mitigations of this kind would be better situated in
-    # ort_compat.py, but doing the below in spox-operators is just
-    # needless self-inflicted pain.
+    onnxruntime (observed in 1.26 and 1.31) raises or returns wrong results for zero-
+    sized inputs if an operand is 1-D or if the right operand has batch dimensions other
+    than 1. 'MatMulInteger', which is used for 8-bit integers, returns uninitialized
+    values if the contracted dimension is empty (observed up to 1.32).
+    """
+    # Promote vectors to matrices to avoid the matrix-vector code path.
+    a2 = a[None, :] if a.ndim == 1 else a
+    b2 = b[:, None] if b.ndim == 1 else b
 
-    # The core idea of this mitigation is to do a runtime check on the
-    # dimensions of the inputs and the then hide the matmul inside an
-    # if-subgraph. However, there are a couple of complications:
+    def plain() -> list[Var]:
+        return [op.matmul(a2._var, b2._var)]
 
-    #   1. The output of the zero-size branch has to match the shape of
-    # the output of the regular matmul. The semantics of that shape
-    # operation are involved
-    # (https://data-apis.org/array-api/draft/API_specification/generated/array_api.matmul.html#array_api.matmul).
+    def zeros_like_result() -> list[Var]:
+        return [zeros(shape=_matmul_result_shape(a2, b2), dtype=a.dtype)._var]
 
-    #   2. We have to disable the value propagation or else onnxruntime
-    # will throw a segfault when executing the matmul branch (which is
-    # always happening).
-
-    # We grind our way through 1. The second point is solved by creating
-    # a small ONNX model and inlining it. We could consider doing this
-    # in a more generic fashion to enable faster build times.
-
-    # TODO: Fix upstream in onnxruntime!
-    def dummy_n_1(a: TY_ARRAY_NUMBER, b: TY_ARRAY_NUMBER) -> TyArrayInt64:
-        return a.dynamic_shape[:-1]
-
-    def dummy_1_n(a: TY_ARRAY_NUMBER, b: TY_ARRAY_NUMBER) -> TyArrayInt64:
-        out_shape = b.dynamic_shape
-        out_shape = out_shape[:-2].concat([out_shape[-1:]], axis=0)
-        return out_shape
-
-    def dummy_n_m(a: TY_ARRAY_NUMBER, b: TY_ARRAY_NUMBER) -> TyArrayInt64:
-        a_shape = a.dynamic_shape
-        dummy_a_shape = a_shape.copy()
-        dummy_a_shape[-2:] = const(1)
-
-        b_shape = b.dynamic_shape
-        dummy_b_shape = b_shape.copy()
-        dummy_b_shape[-2:] = const(1)
-
-        dummy_a = zeros(shape=dummy_a_shape, dtype=uint8)
-        dummy_b = zeros(shape=dummy_b_shape, dtype=uint8)
-
-        out_shape = (dummy_a + dummy_b).dynamic_shape
-        out_shape[-2] = a_shape[-2]
-        out_shape[-1] = b_shape[-1]
-        return out_shape
-
-    a_ = type(a)(argument(a._var.unwrap_type()))
-    b_ = type(b)(argument(b._var.unwrap_type()))
-
-    if a_.ndim == 1 and b_.ndim == 1:
-        out_shape = const(np.asarray([], np.int64), int64)
-    elif a_.ndim >= 2 and b_.ndim == 1:
-        out_shape = dummy_n_1(a_, b_)
-    elif a_.ndim == 1 and b_.ndim >= 2:
-        out_shape = dummy_1_n(a_, b_)
-    elif a_.ndim >= 2 and b_.ndim >= 2:
-        out_shape = dummy_n_m(a_, b_)
+    dims = (*a2.shape, *b2.shape)
+    if a.dtype not in (int8, uint8) and all(dim == 1 for dim in b2.shape[:-2]):
+        # 'MatMul' is correct for all input sizes in this case.
+        (var,) = plain()
+    elif 0 in dims:
+        # Static branch selection also avoids value propagation through
+        # the branch not taken.
+        (var,) = zeros_like_result()
+    elif all(isinstance(dim, int) for dim in dims):
+        (var,) = plain()
     else:
-        raise ValueError(
-            f"unsupported input ranks for 'matmul': `{a_.ndim}` and `{b_.ndim}`"
+        is_empty = safe_cast(TyArrayBool, a2.dynamic_size * b2.dynamic_size == 0)
+        (var,) = op.if_(
+            is_empty._var,
+            then_branch=zeros_like_result,
+            else_branch=plain,
         )
 
-    dummy_out = zeros(shape=out_shape, dtype=a.dtype)._var
-    res = op.matmul(a_._var, b_._var)
+    squeeze_axes = tuple(ax for ax, x in [(-2, a), (-1, b)] if x.ndim == 1)
+    return type(a)(var).squeeze(axis=squeeze_axes)
 
-    (var,) = op.if_(
-        safe_cast(TyArrayBool, (a_.dynamic_size * b_.dynamic_size == 0))._var,
-        then_branch=lambda: [dummy_out],
-        else_branch=lambda: [res],
-    )
-    model = build({"a": a_._var, "b": b_._var}, {"res": var})
-    (var_with_propagation,) = inline(model)(a=a._var, b=b._var).values()
 
-    arr = type(a)(var_with_propagation)
-    return arr
+def _matmul_result_shape(a: TyArray, b: TyArray) -> tuple[int, ...] | TyArrayInt64:
+    """Shape of the result of 'MatMul' for operands of at least two dimensions.
+
+    The shape is computed statically if possible. Broadcasting of the batch dimensions
+    is not validated if the shape is computed at runtime.
+    """
+    if all(isinstance(dim, int) for dim in (*a.shape, *b.shape)):
+        a_shape = cast(tuple[int, ...], a.shape)
+        b_shape = cast(tuple[int, ...], b.shape)
+        if a_shape[-1] != b_shape[-2]:
+            raise ValueError(
+                f"contracted dimensions of 'matmul' operands do not match: "
+                f"`{a_shape[-1]}` and `{b_shape[-2]}`"
+            )
+        static_batch = np.broadcast_shapes(a_shape[:-2], b_shape[:-2])
+        return (*static_batch, a_shape[-2], b_shape[-1])
+
+    # Broadcast the batch dimensions on the shapes directly to avoid
+    # materializing a tensor of the batch size.
+    a_batch = TyArrayInt64(op.shape(a._var, end=-2))
+    b_batch = TyArrayInt64(op.shape(b._var, end=-2))
+    if a.ndim == 2:
+        batch = b_batch
+    elif b.ndim == 2:
+        batch = a_batch
+    else:
+        n_batch = max(a.ndim, b.ndim) - 2
+        a_batch = _left_pad_to_length(a_batch, n_batch, 1)
+        b_batch = _left_pad_to_length(b_batch, n_batch, 1)
+        batch = where(a_batch == 1, b_batch, a_batch)
+    rows = TyArrayInt64(op.shape(a._var, start=-2, end=-1))
+    cols = TyArrayInt64(op.shape(b._var, start=-1))
+    return batch.concat([rows, cols], axis=0)
+
+
+def _left_pad_to_length(x: TyArrayInt64, length: int, value: int) -> TyArrayInt64:
+    """Left-pad the 1-D array `x` with `value` to `length` elements.
+
+    The length of `x` must be statically known.
+    """
+    (n,) = x.shape
+    if not isinstance(n, int):
+        raise ValueError(f"length of array must be statically known, found `{n}`")
+    if n >= length:
+        return x
+    pads = op.const(np.array([length - n, 0], np.int64))
+    return TyArrayInt64(op.pad(x._var, pads, op.const(np.int64(value))))
 
 
 def arange(

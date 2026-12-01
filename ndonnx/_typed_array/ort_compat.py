@@ -767,7 +767,12 @@ def matmul(
         op.matmul,
         mapping={
             (np.int16,): np.int32,
-            (np.uint16,): np.uint32,
+            # onnxruntime technically implements 'MatMul' for 'uint32'
+            # and 'uint64' but fails if the contracted dimension is
+            # empty. The "not implemented" wording of the emitted
+            # warning is therefore inaccurate for these types.
+            (np.uint16, np.uint32): Warn(np.int32),
+            (np.uint64,): Warn(np.int64),
         },
         fun_name="matmul",
     )(A, B)
