@@ -104,6 +104,18 @@ def test_where(x_ty, y_ty, res_ty):
     assert_equal_dtype_shape(res, res_ty, shape)
 
 
+def test_where_uint64_not_representable_as_float64():
+    cond = np.array([True, False])
+
+    def do(npx):
+        x = np.array([2**53 + 1, 2**64 - 1], np.uint64)
+        y = np.array([2**64 - 2, 2**53 + 3], np.uint64)
+
+        return npx.where(npx.asarray(cond), npx.asarray(x), npx.asarray(y))
+
+    np.testing.assert_array_equal(do(ndx).unwrap_numpy(), do(np), strict=True)
+
+
 @pytest.mark.parametrize("scalar", [True, False])
 @pytest.mark.parametrize("scalar_is_x", [True, False])
 @pytest.mark.parametrize(
@@ -225,29 +237,44 @@ def test_maximum():
     np.testing.assert_array_equal(do(ndx).unwrap_numpy(), do(np))
 
 
-@pytest.mark.parametrize("axis", [None, 0, 1, 2])
-@pytest.mark.parametrize("keepdims", [True, False])
+# NumPy does not support max/min over zero-sized input, thus we can't
+# test against it.
+@pytest.mark.parametrize("op", [ndx.max, ndx.min])
 @pytest.mark.parametrize(
-    "op, array, expected",
+    "dtype",
     [
-        (ndx.max, ndx.ones((0, 1, 2), dtype=ndx.int64), np.iinfo(np.int64).min),
-        (ndx.max, ndx.ones((0, 1, 2), dtype=ndx.uint64), np.iinfo(np.uint64).min),
-        (ndx.max, ndx.ones((0, 1, 2), dtype=ndx.float64), -np.inf),
-        (ndx.min, ndx.ones((0, 1, 2), dtype=ndx.int64), np.iinfo(np.int64).max),
-        (ndx.min, ndx.ones((0, 1, 2), dtype=ndx.uint64), np.iinfo(np.uint64).max),
-        (ndx.min, ndx.ones((0, 1, 2), dtype=ndx.float64), np.inf),
+        ndx.int8,
+        ndx.int16,
+        ndx.int32,
+        ndx.int64,
+        ndx.uint8,
+        ndx.uint16,
+        ndx.uint32,
+        ndx.uint64,
+        ndx.float32,
+        ndx.float64,
     ],
 )
-def test_maxmin_zero_size(op, array, axis, keepdims, expected):
-    # Test optional standard behavior for reduction over zero-sized input
-    # NumPy does not support reducing over zero-sized input, thus we can't test against it
-    res = op(array, axis=axis, keepdims=keepdims)
-    assert res.dtype == array.dtype
-    # Compare shape to `all` which has well tested semantics for zero-sized input
-    assert (
-        res.unwrap_numpy().shape
-        == ndx.all(array.astype(ndx.bool), axis=axis, keepdims=keepdims)
-        .unwrap_numpy()
-        .shape
-    )
+def test_maxmin_zero_size_value(op, dtype):
+    np_dtype = dtype.unwrap_numpy()
+    if np_dtype.kind == "f":
+        expected = -np.inf if op is ndx.max else np.inf
+    else:
+        info = np.iinfo(np_dtype)
+        expected = info.min if op is ndx.max else info.max
+
+    res = op(ndx.ones((0,), dtype=dtype))
+
+    assert res.dtype == dtype
     np.testing.assert_array_equal(res.unwrap_numpy(), expected)
+
+
+@pytest.mark.parametrize("dtype", [ndx.int64, ndx.float64])
+@pytest.mark.parametrize("axis, keepdims", [(0, False), (2, False), ((0, 2), True)])
+def test_maxmin_zero_size_shape(dtype, axis, keepdims):
+    shape = (0, 1, 2)
+    expected = np.sum(np.ones(shape), axis=axis, keepdims=keepdims).shape
+
+    res = ndx.max(ndx.ones(shape, dtype=dtype), axis=axis, keepdims=keepdims)
+
+    assert res.unwrap_numpy().shape == expected

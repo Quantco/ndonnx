@@ -6,12 +6,9 @@ from __future__ import annotations
 from abc import abstractmethod
 from collections.abc import Callable, Mapping, Sequence
 from copy import copy as std_copy
-from functools import wraps
 from types import EllipsisType, NotImplementedType
 from typing import (
-    Concatenate,
     Literal,
-    ParamSpec,
     Self,
     TypeAlias,
     TypeGuard,
@@ -61,32 +58,6 @@ TY_ARRAY_BASE = TypeVar("TY_ARRAY_BASE", bound="TyArrayBase")
 TY_ARRAY_BASE_co = TypeVar("TY_ARRAY_BASE_co", bound="TyArrayBase", covariant=True)
 
 TY_ARRAY_NUMBER = TypeVar("TY_ARRAY_NUMBER", bound="TyArrayNumber")
-
-P = ParamSpec("P")
-TY_ARRAY_OUT = TypeVar("TY_ARRAY_OUT", bound="TyArray")
-
-
-def _inline(
-    fun: Callable[Concatenate[TY_ARRAY, P], TY_ARRAY_OUT],
-) -> Callable[Concatenate[TY_ARRAY, P], TY_ARRAY_OUT]:
-    """Build the wrapped function as a self-contained ONNX graph and inline it.
-
-    This is useful for functions which have to use the `If` operator in order to work
-    around bugs in the onnxruntime. Without this wrapper, value propagation will be
-    executed in either arm of the `If` node and subsequently fail in one of them (it is
-    the point of the `If` node to avoid the computation of the problematic branch at
-    inference time).
-    """
-
-    @wraps(fun)
-    def inner(self: TY_ARRAY, *args: P.args, **kwargs: P.kwargs) -> TY_ARRAY_OUT:
-        self_arg = self.dtype.__ndx_argument__(self.shape)
-        lazy_res = fun(self_arg, *args, **kwargs)
-
-        model = build({"a": self_arg._var}, {"b": lazy_res._var})
-        return type(lazy_res)(inline(model)(a=self._var)["b"])
-
-    return inner
 
 
 class _OnnxDType(DType[TY_ARRAY_co]):
@@ -695,7 +666,6 @@ class TyArray(TyArrayBase):
 
         raise ValueError("no propagated value available")
 
-    @_inline
     def _all_any(
         self,
         /,
@@ -717,36 +687,19 @@ class TyArray(TyArrayBase):
             # Nothing left to reduce
             return bools
 
-        # onnxruntime does not properly support zero-sized input
-        zero_sized = bools.dynamic_size == 0
-
-        # Normalize axis to positive values
-        axis = (
-            None
-            if axis is None
-            else tuple(ax if ax >= 0 else ax + self.ndim for ax in axis)
+        # onnxruntime raises for zero-sized boolean inputs to
+        # ReduceMin/ReduceMax, but ReduceMax over uint8 correctly
+        # returns 0 for zero-sized inputs. Hence, `all(x)` is computed
+        # as `~any(~x)`.
+        if op_name == "all":
+            bools = ~bools
+        var = op.reduce_max(
+            op.cast(bools._var, to=np.uint8),
+            axes=_axis_var(axis, self.ndim),
+            keepdims=keepdims,
         )
-        # Compute output shape if we get a zero-size input
-        fill_value_if_zero_size = const(op_name == "all")
-        then_branch = [
-            _output_reduce_zero_size(
-                self, axis=axis, keepdims=keepdims, value=fill_value_if_zero_size
-            )._var
-        ]
-        spox_op = op.reduce_min if op_name == "all" else op.reduce_max
-        else_branch = [
-            spox_op(
-                bools._var,
-                axes=None if axis is None else op.const(axis, np.int64),
-                keepdims=keepdims,
-            )
-        ]
-        (var,) = op.if_(
-            zero_sized._var,
-            then_branch=lambda: then_branch,
-            else_branch=lambda: else_branch,
-        )
-        return TyArrayBool(var)
+        res = TyArrayBool(op.cast(var, to=np.bool_))
+        return ~res if op_name == "all" else res
 
     def all(
         self, /, *, axis: int | tuple[int, ...] | None = None, keepdims: bool = False
@@ -1224,7 +1177,6 @@ class TyArrayNumber(TyArray):
         )
         return _var_to_tyarray(var)
 
-    @_inline
     def _min_max(
         self,
         /,
@@ -1252,23 +1204,6 @@ class TyArrayNumber(TyArray):
         if isinstance(axis, int):
             axis = (axis,)
 
-        if self.dtype.unwrap_numpy().kind == "f":
-            zero_size_value = const(
-                float("-inf") if op_name == "max" else float("inf"), self.dtype
-            )
-        elif self.dtype.unwrap_numpy().kind in "iu":
-            if op_name == "max":
-                val = np.iinfo(self.dtype.unwrap_numpy()).min
-            else:
-                val = np.iinfo(self.dtype.unwrap_numpy()).max
-            zero_size_value = const(val, self.dtype)
-        else:
-            raise TypeError(f"unexpected data type `{self.dtype}`")
-        then_branch = [
-            _output_reduce_zero_size(
-                self, axis=axis, keepdims=keepdims, value=zero_size_value
-            )._var
-        ]
         # _axis_var normalized to positive values. It is thus safe to
         # expand the last dimension.
         axes = _axis_var(axis, self.ndim)
@@ -1280,16 +1215,15 @@ class TyArrayNumber(TyArray):
                 keepdims=keepdims,
                 noop_with_empty_axes=False,
             )
-        )
-        else_branch = [res.squeeze(-1)._var]
+        ).squeeze(-1)
 
-        return type(self)(
-            op.if_(
-                (self.dynamic_size == 0)._var,
-                then_branch=lambda: then_branch,
-                else_branch=lambda: else_branch,
-            )[0]
-        )
+        # For zero-sized inputs, onnxruntime<1.28 (and int16 via the
+        # upcast in `ort_compat`) yields the correct output shape but
+        # not the data type's minimum/maximum value.
+        info = np.iinfo(self.dtype.unwrap_numpy())
+        fill = const(info.min if op_name == "max" else info.max, self.dtype)
+        is_empty = safe_cast(TyArrayBool, self.dynamic_size == 0)
+        return safe_cast(type(self), where(is_empty, fill, res))
 
     def max(
         self, /, *, axis: int | tuple[int, ...] | None = None, keepdims: bool = False
@@ -1985,26 +1919,23 @@ class TyArrayFloating(TyArrayNumber):
     def round(self) -> Self:
         return type(self)(op.round(self._var))
 
-    def max(
-        self, /, *, axis: int | tuple[int, ...] | None = None, keepdims: bool = False
+    def _min_max(
+        self,
+        /,
+        *,
+        axis: int | tuple[int, ...] | None = None,
+        keepdims: bool = False,
+        op_name: Literal["min", "max"],
     ) -> Self:
-        # ONNX standard does not define nan handling so we have to do
-        # some special handling for floating points
-        res = super().max(axis=axis, keepdims=keepdims)
+        if axis == () or (self.ndim == 0 and axis is None):
+            return self.copy()
 
-        is_nan = self.isnan().any(axis=axis, keepdims=keepdims)
-        return safe_cast(
-            type(self), where(is_nan, const(float("nan"), dtype=res.dtype), res)
+        # ReduceMin/ReduceMax yield +/-inf for zero-sized floating point
+        # inputs. NaN values are not propagated, though.
+        spox_op = op.reduce_min if op_name == "min" else op.reduce_max
+        res = type(self)(
+            spox_op(self._var, axes=_axis_var(axis, self.ndim), keepdims=keepdims)
         )
-
-    def min(
-        self, /, *, axis: int | tuple[int, ...] | None = None, keepdims: bool = False
-    ) -> Self:
-        # ONNX standard does not define nan handling so we have to do
-        # some special handling for floating points
-
-        res = super().min(axis=axis, keepdims=keepdims)
-
         is_nan = self.isnan().any(axis=axis, keepdims=keepdims)
         return safe_cast(
             type(self), where(is_nan, const(float("nan"), dtype=res.dtype), res)
@@ -2986,33 +2917,6 @@ def arange(
         step = const(step)
     var = op.range(start=start._var, limit=stop._var, delta=step._var)
     return TyArrayInt64(var)
-
-
-def _output_reduce_zero_size(
-    x: TyArray, axis: tuple[int, ...] | None, keepdims: bool, value: TyArray
-) -> TyArray:
-    """Output of a reduce operation if the input is zero-sized."""
-    if axis is None or len(axis) == x.ndim:
-        # No need for complicated shenanigans if we reduce over all axes
-        if keepdims:
-            out_shape = const(np.ones((x.ndim,)), int64)
-            return value.broadcast_to(out_shape)
-        return value
-
-    # Normalize axes
-    axis = tuple(ax if ax >= 0 else ax + x.ndim for ax in axis)
-
-    out_shape = x.dynamic_shape
-    one = const(1)
-    if keepdims:
-        for ax in axis:
-            out_shape[ax] = one
-    else:
-        axes_to_keep = np.asarray(
-            [ax for ax in range(x.ndim) if ax not in axis], np.int64
-        )
-        out_shape = out_shape.take(const(axes_to_keep, int64))
-    return value.broadcast_to(out_shape)
 
 
 def _binary(

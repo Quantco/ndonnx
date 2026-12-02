@@ -102,3 +102,13 @@ def test_mean_higher_dim(axis):
     candidate = ndx.mean(ndx.asarray(np_arr), axis=axis).unwrap_numpy()
 
     np.testing.assert_array_equal(candidate, expected)
+
+
+@pytest.mark.parametrize("fun_name", ["max", "min"])
+@pytest.mark.parametrize("axis", [None, 1])
+def test_max_min_nan(fun_name, axis):
+    # NaN values that are not the first element along `axis` are buggy in ort < 1.32.0
+    np_arr = np.array([[1.0, np.nan, 2.0], [3.0, 4.0, 5.0]])
+    _compare_to_numpy(
+        getattr(ndx, fun_name), getattr(np, fun_name), np_arr, {"axis": axis}
+    )

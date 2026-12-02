@@ -597,7 +597,7 @@ def where(
             (np.bool_,): np.uint8,
             (np.int8, np.int16, np.uint16): np.int32,
             (np.uint32,): np.int64,
-            (np.uint64,): Warn(np.float64),
+            (np.uint64,): Warn(np.int64),
         },
         fun_name="where",
     )
