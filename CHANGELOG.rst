@@ -7,6 +7,18 @@
 Changelog
 =========
 
+0.23.2 (unreleased)
+-------------------
+
+**Bug fix**
+
+- :func:`ndonnx.where` now returns correct results for ``uint64`` values larger than ``2**53`` when executed with onnxruntime.
+
+**Other change**
+
+- :func:`ndonnx.any`, :func:`ndonnx.all`, :func:`ndonnx.max`, and :func:`ndonnx.min` now yield more efficient graphs and preserve statically known output shapes.
+
+
 0.23.1 (2026-11-25)
 -------------------
 
