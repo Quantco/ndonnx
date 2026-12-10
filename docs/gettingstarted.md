@@ -136,7 +136,7 @@ x = ndx.argument(shape=("N",), dtype=ndx.float64)
 y = mean_drop_outliers(x)
 
 # Build the ONNX model and save it to disk
-model = ndx.build({"x": x}, {"y": y})
+model = ndx.build(inputs={"x": x}, outputs={"y": y})
 onnx.save(model, "mean_drop_outliers.onnx")
 ```
 

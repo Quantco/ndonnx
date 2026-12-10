@@ -43,4 +43,9 @@ onnx.save_model(model_proto, "example.onnx")  # (5)!
 4. Export the computational graph to an `onnx.ModelProto` object.
 5. Serialize the model to a file.
 
+The snippet above compiles to the following ONNX graph, where the `int32` argument `a` is cast to `int64` before the element-wise operations:
+
+![Computational graph](_static/how-it-works.svg)
+{: style="text-align: center" }
+
 [^1]: ndonnx is built on top of [Spox](https://github.com/Quantco/spox), which technically does the tracing.

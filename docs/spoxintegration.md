@@ -76,14 +76,17 @@ var = x.unwrap_spox()
 array = ndx.asarray(var)
 ```
 
-## Implementing a one-hot-encode function
+## Exposing ONNX operators as ndonnx functions
 
-Spox allows you to directly access the standard ONNX operators. This
-means that while ndonnx does not directly expose a `one_hot_encode`
-function, since the ONNX standard has a [specialized
+Spox allows you to directly access the standard ONNX operators. The
+cleanest way to gain access to operators that ndonnx does not expose is
+to wrap the corresponding ONNX operator in a thin function that accepts
+and returns ndonnx arrays.
+For example, ndonnx does not expose a `one_hot_encode` function, but the
+ONNX standard has a [specialized
 operator](https://github.com/onnx/onnx/blob/main/docs/Operators-ml.md#ai.onnx.ml.OneHotEncoder)
-for this, we can implement a function that one-hot-encodes ndonnx arrays
-by going through Spox.
+for exactly this. Bridging through Spox is all it takes to wrap it as a
+plain Python function:
 
 ```python
 from typing import Iterable
