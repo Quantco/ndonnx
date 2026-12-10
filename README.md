@@ -5,7 +5,7 @@
 [![conda-forge](https://img.shields.io/conda/vn/conda-forge/ndonnx?style=flat-square&logoColor=white&logo=conda-forge)](https://anaconda.org/conda-forge/ndonnx)
 [![pypi](https://img.shields.io/pypi/v/ndonnx.svg?logo=pypi&logoColor=white)](https://pypi.org/project/ndonnx)
 
-An ONNX-backed array library that is compliant with the [Array API](https://data-apis.org/array-api/) standard.
+An ONNX-backed array library that is compliant with the [array-API](https://data-apis.org/array-api/) standard.
 
 ## Installation
 
@@ -28,7 +28,7 @@ You can install the package in development mode using:
 git clone https://github.com/quantco/ndonnx
 cd ndonnx
 
-# For Array API tests
+# For array-API tests
 git submodule update --init --recursive
 
 pixi shell
@@ -39,11 +39,11 @@ pytest tests -n auto
 
 ## Quick start
 
-`ndonnx` is an ONNX based python array library.
+`ndonnx` is an ONNX-based Python array library.
 
 It has a couple of key features:
 
-- It implements the [`Array API`](https://data-apis.org/array-api/) standard. Standard compliant code can be executed without changes across numerous backends such as like NumPy, JAX and now ndonnx.
+- It implements the [array-API](https://data-apis.org/array-api/) standard. Standard-compliant code can be executed without changes across numerous backends such as NumPy, JAX and now ndonnx.
 
   ```python
   import numpy as np
@@ -61,17 +61,17 @@ It has a couple of key features:
   assert np_result == onnx_result.unwrap_numpy() == jax_result == 0.75
   ```
 
-- It supports ONNX export. This allows you persist your logic into an ONNX computation graph.
+- It supports ONNX export. This allows you to persist your logic into an ONNX computation graph.
 
   ```python
   import ndonnx as ndx
   import onnx
 
   # Instantiate placeholder ndonnx array
-  x = ndx.array(shape=("N",), dtype=ndx.float32)
+  x = ndx.argument(shape=("N",), dtype=ndx.float32)
   y = mean_drop_outliers(x)
 
-  # Build and save ONNX model to disk
+  # Build the ONNX model and save it to disk
   model = ndx.build({"x": x}, {"y": y})
   onnx.save(model, "mean_drop_outliers.onnx")
   ```
@@ -91,9 +91,9 @@ It has a couple of key features:
 
 In the future we will be enabling a stable API for an extensible data type system. This will allow users to define their own data types and operations on arrays with these data types.
 
-## Array API coverage
+## Array-API coverage
 
-Array API compatibility tested against the official `array-api-tests` suite.
+Array-API compatibility is tested against the official `array-api-tests` suite.
 Missing coverage is tracked in the `skips.txt` file.
 Contributions are welcome!
 
