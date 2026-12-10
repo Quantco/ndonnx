@@ -753,23 +753,19 @@ def matmul(
 ) -> Var:
     # This "compat" function actually extends the ONNX standard to also allow for smaller integer data types.
 
-    # ORT support: tensor(double), tensor(float), tensor(int32), tensor(int64), tensor(uint32), tensor(uint64)
-
-    a_dtype = A.unwrap_tensor().dtype
-    b_dtype = B.unwrap_tensor().dtype
-    if a_dtype == b_dtype and a_dtype in [np.int8, np.uint8]:
-        # Special case for 8 bit data types
-
-        res = op.matmul_integer(A, B)
-        return op.cast(res, to=a_dtype)
+    # ORT support: tensor(double), tensor(float), tensor(int32), tensor(int64)
 
     return _wrap_binary(
         op.matmul,
         mapping={
+            # Avoid 'MatMulInteger', which returns uninitialized
+            # values when the contracted dimension is empty (observed
+            # through 1.32).
+            (np.int8, np.uint8): np.int32,
             (np.int16,): np.int32,
-            # onnxruntime technically implements 'MatMul' for 'uint32'
-            # and 'uint64' but fails if the contracted dimension is
-            # empty. The "not implemented" wording of the emitted
+            # onnxruntime implements 'MatMul' for 'uint32' and 'uint64'
+            # but fails if the contracted dimension is empty (observed
+            # through 1.32). The "not implemented" wording of the emitted
             # warning is therefore inaccurate for these types.
             (np.uint16, np.uint32): Warn(np.int32),
             (np.uint64,): Warn(np.int64),

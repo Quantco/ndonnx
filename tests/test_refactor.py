@@ -527,6 +527,7 @@ def test_matmul(shape1, shape2, dtype):
         ((7, 2), (0, 2, 5)),
         ((1, 0, 2), (3, 2, 5)),
         ((2, 4, 0), (0, 3)),
+        ((5, 0, 2), (1, 2, 3)),
     ],
 )
 @pytest.mark.parametrize("dtype", [np.int8, np.uint8, np.int32, np.uint32, np.float64])
@@ -547,8 +548,8 @@ def test_matmul_zero_size(shape1, shape2, dtype):
     np.testing.assert_array_equal(lazy, expected, strict=True)
 
 
-@pytest.mark.parametrize("dtype", [np.uint16, np.uint32, np.uint64])
-def test_matmul_unsigned_wraparound(dtype):
+@pytest.mark.parametrize("dtype", [np.int8, np.uint8, np.uint16, np.uint32, np.uint64])
+def test_matmul_wraparound(dtype):
     max_ = np.iinfo(dtype).max
     a1 = np.array([[max_, 3], [max_ // 2 + 1, max_]], dtype)
     a2 = np.array([[max_, 2], [5, max_ - 1]], dtype)
