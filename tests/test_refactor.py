@@ -514,6 +514,53 @@ def test_matmul(shape1, shape2, dtype):
     np.testing.assert_array_equal(do(np), do(ndx).unwrap_numpy(), strict=True)
 
 
+@pytest.mark.parametrize(
+    "shape1, shape2",
+    [
+        ((0,), (0,)),
+        ((0, 2), (2,)),
+        ((7, 0), (0,)),
+        ((0,), (0, 3)),
+        ((2, 0), (0, 3)),
+        ((1, 2, 0), (5, 0, 3)),
+        ((7, 0), (3, 0, 5)),
+        ((7, 2), (0, 2, 5)),
+        ((1, 0, 2), (3, 2, 5)),
+        ((2, 4, 0), (0, 3)),
+        ((5, 0, 2), (1, 2, 3)),
+    ],
+)
+@pytest.mark.parametrize("dtype", [np.int8, np.uint8, np.int32, np.uint32, np.float64])
+def test_matmul_zero_size(shape1, shape2, dtype):
+    a1 = np.ones(shape1, dtype)
+    a2 = np.ones(shape2, dtype)
+    expected = a1 @ a2
+
+    eager = (ndx.asarray(a1) @ ndx.asarray(a2)).unwrap_numpy()
+
+    dtype = ndx.from_numpy_dtype(np.dtype(dtype))
+    x1 = ndx.argument(shape=(None,) * a1.ndim, dtype=dtype)
+    x2 = ndx.argument(shape=(None,) * a2.ndim, dtype=dtype)
+    model = ndx.build({"x1": x1, "x2": x2}, {"y": x1 @ x2})
+    (lazy,) = run(model, {"x1": a1, "x2": a2}).values()
+
+    np.testing.assert_array_equal(eager, expected, strict=True)
+    np.testing.assert_array_equal(lazy, expected, strict=True)
+
+
+@pytest.mark.parametrize("dtype", [np.int8, np.uint8, np.uint16, np.uint32, np.uint64])
+def test_matmul_wraparound(dtype):
+    max_ = np.iinfo(dtype).max
+    a1 = np.array([[max_, 3], [max_ // 2 + 1, max_]], dtype)
+    a2 = np.array([[max_, 2], [5, max_ - 1]], dtype)
+    with np.errstate(over="ignore"):
+        expected = a1 @ a2
+
+    actual = (ndx.asarray(a1) @ ndx.asarray(a2)).unwrap_numpy()
+
+    np.testing.assert_array_equal(actual, expected, strict=True)
+
+
 @pytest.mark.parametrize("method_name", ["sum"])
 @pytest.mark.parametrize("axis", [None, 0, 1, (0,), (1,), (0, 1)])
 @pytest.mark.parametrize("keepdims", [True, False])
