@@ -1217,9 +1217,9 @@ class TyArrayNumber(TyArray):
             )
         ).squeeze(-1)
 
-        # For zero-sized inputs, onnxruntime<1.28 (and int16 via the
-        # upcast in `ort_compat`) yields the correct output shape but
-        # not the data type's minimum/maximum value.
+        # For zero-sized inputs, onnxruntime<1.28 (and data types that
+        # are cast to a detour type in `ort_compat`) yields the correct
+        # output shape but not the data type's minimum/maximum value.
         info = np.iinfo(self.dtype.unwrap_numpy())
         fill = const(info.min if op_name == "max" else info.max, self.dtype)
         is_empty = safe_cast(TyArrayBool, self.dynamic_size == 0)
