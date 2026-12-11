@@ -2,12 +2,8 @@
 # SPDX-License-Identifier: BSD-3-Clause
 """Compatibility layer to work around missing kernels in onnxruntime.
 
-Currently targets 1.26.0:
-https://github.com/microsoft/onnxruntime/blob/v1.26.0/docs/OperatorKernels.md
-
-Updates to this file may be informed by inspecting the diff for ``OperatorKernels.md``
-between two tags (e.g.
-https://github.com/microsoft/onnxruntime/compare/v1.20.1..v1.26.0/).
+Currently targets 1.32.0:
+https://github.com/microsoft/onnxruntime/blob/v1.32.0/docs/OperatorKernels.md
 
 Missing float16 kernel support is mitigated in onnxruntime via the InsertCastTransformer: https://github.com/microsoft/onnxruntime/blob/8c546c37b43caaca1fa25db430dab94b901cf277/onnxruntime/core/optimizer/insert_cast_transformer.h#L14-L19
 """

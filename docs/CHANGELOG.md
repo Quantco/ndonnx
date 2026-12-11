@@ -4,9 +4,8 @@
 
 **Other changes**
 
-- `matmul` with `int8` or `uint8` operands now detours through `int32` arithmetic instead of using `MatMulInteger`. Results are unchanged; `MatMulInteger` in `onnxruntime` returns uninitialized values when the contracted dimension is empty.
-- `matmul` with `uint32` or `uint64` operands now detours through `int32`/`int64` arithmetic with wrapping, because `onnxruntime`'s native kernels fail when the contracted dimension is empty. Results are unchanged; a warning is emitted.
-
+- `matmul` with `int8`, `uint8`, `int16`, and `uint16` operands now detours through `int32` due to avoid lacking/buggy support in `onnxruntime`.
+- `matmul` with `uint32` or `uint64` operands now detours through `int32`/`int64` arithmetic with wrapping, because `onnxruntime`'s native kernels fail when the contracted dimension is empty. Results are unchanged on `onnxruntime`.
 - [ndonnx.cumulative_sum][] with `include_initial=True` now yields more efficient graphs.
 - ndonnx produces more efficient graphs for `where` operations with boolean operands.
 
