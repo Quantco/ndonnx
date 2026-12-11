@@ -2,12 +2,8 @@
 # SPDX-License-Identifier: BSD-3-Clause
 """Compatibility layer to work around missing kernels in onnxruntime.
 
-Currently targets 1.26.0:
-https://github.com/microsoft/onnxruntime/blob/v1.26.0/docs/OperatorKernels.md
-
-Updates to this file may be informed by inspecting the diff for ``OperatorKernels.md``
-between two tags (e.g.
-https://github.com/microsoft/onnxruntime/compare/v1.20.1..v1.26.0/).
+Currently targets 1.32.0:
+https://github.com/microsoft/onnxruntime/blob/v1.32.0/docs/OperatorKernels.md
 
 Missing float16 kernel support is mitigated in onnxruntime via the InsertCastTransformer: https://github.com/microsoft/onnxruntime/blob/8c546c37b43caaca1fa25db430dab94b901cf277/onnxruntime/core/optimizer/insert_cast_transformer.h#L14-L19
 """
@@ -755,21 +751,23 @@ def matmul(
 ) -> Var:
     # This "compat" function actually extends the ONNX standard to also allow for smaller integer data types.
 
-    # ORT support: tensor(double), tensor(float), tensor(int32), tensor(int64), tensor(uint32), tensor(uint64)
-
-    a_dtype = A.unwrap_tensor().dtype
-    b_dtype = B.unwrap_tensor().dtype
-    if a_dtype == b_dtype and a_dtype in [np.int8, np.uint8]:
-        # Special case for 8 bit data types
-
-        res = op.matmul_integer(A, B)
-        return op.cast(res, to=a_dtype)
+    # ORT support: tensor(double), tensor(float), tensor(int32), tensor(int64)
 
     return _wrap_binary(
         op.matmul,
         mapping={
-            (np.int16,): np.int32,
-            (np.uint16,): np.uint32,
+            # ORT's implementation of 8 bit matmul is buggy for
+            # 0-sized input
+            (np.int8, np.uint8): np.int32,
+            # ORT does not implement matmul for 16 bit ints at all
+            (np.int16, np.uint16): np.int32,
+            # The onnx specification does not guarantee that the
+            # overflow the bitcast nor that the overflow semantics end
+            # up lossless, but it seems pretty reasonable in practice
+            # and is what onnxruntime does. Ideally this should still
+            # be fixed upstream.
+            (np.uint32,): np.int32,
+            (np.uint64,): np.int64,
         },
         fun_name="matmul",
     )(A, B)

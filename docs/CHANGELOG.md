@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.23.2 (unreleased)
+## 0.24.0 (unreleased)
 
 **Bug fix**
 
@@ -9,6 +9,8 @@
 **Other changes**
 
 - [ndonnx.any][], [ndonnx.all][], [ndonnx.max][], and [ndonnx.min][] now yield more efficient graphs and preserve statically known output shapes.
+- `matmul` with `int8`, `uint8`, `int16`, and `uint16` operands now detours through `int32` due to avoid lacking/buggy support in `onnxruntime`.
+- `matmul` with `uint32` or `uint64` operands now detours through `int32`/`int64` arithmetic with wrapping, because `onnxruntime`'s native kernels fail when the contracted dimension is empty. Results are unchanged on `onnxruntime`.
 
 ## 0.23.1 (2026-11-25)
 
@@ -16,6 +18,10 @@
 
 - [ndonnx.cumulative_sum][] with `include_initial=True` now yields more efficient graphs.
 - ndonnx produces more efficient graphs for `where` operations with boolean operands.
+
+**Dependencies**
+
+- Models built with ndonnx may now require operator support found in `onnxruntime >=1.32.0`.
 
 ## 0.23.0 (2026-09-29)
 
