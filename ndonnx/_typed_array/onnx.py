@@ -18,7 +18,7 @@ from typing import (
 )
 
 import numpy as np
-from spox import Tensor, Var, argument, build, inline
+from spox import Tensor, Var, argument
 
 from ndonnx import DType
 from ndonnx.types import NestedSequence, OnnxShape
