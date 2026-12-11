@@ -107,7 +107,9 @@ def test_mean_higher_dim(axis):
 @pytest.mark.parametrize("fun_name", ["max", "min"])
 @pytest.mark.parametrize("axis", [None, 1])
 def test_max_min_nan(fun_name, axis):
-    # NaN values that are not the first element along `axis` are buggy in ort < 1.32.0
+    # onnxruntime only propagates NaN in reductions if it is the first
+    # element along `axis`
+    # (https://github.com/microsoft/onnxruntime/issues/34001)
     np_arr = np.array([[1.0, np.nan, 2.0], [3.0, 4.0, 5.0]])
     _compare_to_numpy(
         getattr(ndx, fun_name), getattr(np, fun_name), np_arr, {"axis": axis}
