@@ -758,17 +758,18 @@ def matmul(
     return _wrap_binary(
         op.matmul,
         mapping={
-            # Avoid 'MatMulInteger', which returns uninitialized
-            # values when the contracted dimension is empty (observed
-            # through 1.32).
+            # ORT's implementation of 8 bit matmul is buggy for
+            # 0-sized input
             (np.int8, np.uint8): np.int32,
-            (np.int16,): np.int32,
-            # onnxruntime implements 'MatMul' for 'uint32' and 'uint64'
-            # but fails if the contracted dimension is empty (observed
-            # through 1.32). The "not implemented" wording of the emitted
-            # warning is therefore inaccurate for these types.
-            (np.uint16, np.uint32): Warn(np.int32),
-            (np.uint64,): Warn(np.int64),
+            # ORT does not implement matmul for 16 bit ints at all
+            (np.int16, np.uint16): np.int32,
+            # The onnx specification does not guarantee that the
+            # overflow the bitcast nor that the overflow semantics end
+            # up lossless, but it seems pretty reasonable in practice
+            # and is what onnxruntime does. Ideally this should still
+            # be fixed upstream.
+            (np.uint32,): np.int32,
+            (np.uint64,): np.int64,
         },
         fun_name="matmul",
     )(A, B)
