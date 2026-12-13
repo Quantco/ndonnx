@@ -185,20 +185,20 @@ def _warn_lossy(fun_name: str, unsupported: np.dtype, via: type[np.generic]):
 
 
 _mapping_float_only: _MappingDictType = {(np.float64,): Warn(np.float32)}
+_mapping_float_double: _MappingDictType = {
+    (np.uint8, np.int8, np.int16, np.uint16): np.float32,
+    (np.uint32, np.int32): np.float64,
+    (np.uint64, np.int64): Warn(np.float64),
+}
 acos = _wrap_unary(op.acos, _mapping_float_only)
 acosh = _wrap_unary(op.acosh, _mapping_float_only)
 asin = _wrap_unary(op.asin, _mapping_float_only)
 asinh = _wrap_unary(op.asinh, _mapping_float_only)
 atan = _wrap_unary(op.atan, _mapping_float_only)
 atanh = _wrap_unary(op.atanh, _mapping_float_only)
-cos = _wrap_unary(op.cos, _mapping_float_only)
+cos = _wrap_unary(op.cos, _mapping_float_double)
 cosh = _wrap_unary(op.cosh, _mapping_float_only)
 
-_mapping_float_double: _MappingDictType = {
-    (np.uint8, np.int8, np.int16, np.uint16): np.float32,
-    (np.uint32, np.int32): np.float64,
-    (np.uint64, np.int64): Warn(np.float64),
-}
 # tensor(double), tensor(float), tensor(int16), tensor(int32), tensor(int64),
 # tensor(int8)
 neg = _wrap_unary(

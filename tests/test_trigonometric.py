@@ -1,4 +1,4 @@
-# Copyright (c) QuantCo 2023-2025
+# Copyright (c) QuantCo 2023-2026
 # SPDX-License-Identifier: BSD-3-Clause
 
 import warnings
@@ -46,3 +46,14 @@ def test_trigonometric(name, np_arr, dtype):
         _compare_to_numpy(
             getattr(ndx, array_api_name), getattr(np, name), np_arr.astype(dtype)
         )
+
+
+@pytest.mark.parametrize("name", ["sin", "cos", "tanh"])
+def test_trigonometric_float64_native(name):
+    # onnxruntime implements these functions natively for float64, so no lossy cast may occur.
+    np_arr = np.linspace(-10, 10, 50)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        candidate = getattr(ndx, name)(ndx.asarray(np_arr)).unwrap_numpy()
+    assert candidate.dtype == np.float64
+    np.testing.assert_allclose(candidate, getattr(np, name)(np_arr), rtol=1e-12)

@@ -5,6 +5,7 @@
 **Bug fix**
 
 - [ndonnx.where][] now returns correct results for `uint64` values larger than `2**53` when executed with onnxruntime.
+- [ndonnx.cos][] on `float64` inputs is now computed in double precision when executed with onnxruntime, instead of a lossy detour through `float32`.
 
 **Other changes**
 
