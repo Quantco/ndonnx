@@ -197,9 +197,9 @@ def test_raise_if_neither_argument_is_array():
 
 
 def test_sign():
-    # onnxruntime's sign is broken for int64 input with two or more
-    # elements on Linux and Windows. It is able to correctly process
-    # np.iinfo(np.int64).max, but not some medium-large values.
+    # Regression test for the SSE2 bug that broke int64 Sign (and Clip)
+    # for medium-large values on Linux and Windows. Fixed in onnxruntime
+    # 1.32.0 via an Eigen update: https://github.com/microsoft/onnxruntime/pull/32475
     def do(npx):
         large_value = 2147483649
         arr = npx.asarray([large_value] * 2, dtype=npx.int64)

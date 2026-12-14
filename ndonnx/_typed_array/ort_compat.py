@@ -191,7 +191,6 @@ asin = _wrap_unary(op.asin, _mapping_float_only)
 asinh = _wrap_unary(op.asinh, _mapping_float_only)
 atan = _wrap_unary(op.atan, _mapping_float_only)
 atanh = _wrap_unary(op.atanh, _mapping_float_only)
-cos = _wrap_unary(op.cos, _mapping_float_only)
 cosh = _wrap_unary(op.cosh, _mapping_float_only)
 
 _mapping_float_double: _MappingDictType = {
@@ -210,6 +209,7 @@ neg = _wrap_unary(
     },
 )
 
+cos = _wrap_unary(op.cos, _mapping_float_double)
 sin = _wrap_unary(op.sin, _mapping_float_double)
 sinh = _wrap_unary(op.sinh, _mapping_float_only)
 sqrt = _wrap_unary(op.sqrt, _mapping_float_double)
@@ -217,15 +217,7 @@ tan = _wrap_unary(op.tan, _mapping_float_only)
 tanh = _wrap_unary(op.tanh, _mapping_float_double)
 
 
-def sign(
-    input: Var,
-) -> Var:
-    # Sign has good type support but there is a bug for large int64
-    # values on Windows and Linux.
-    if input.unwrap_tensor().dtype == np.int64:
-        tmp = cast(input, to=np.float32)
-        return cast(op.sign(tmp), to=np.int64)
-    return op.sign(input)
+sign = op.sign
 
 
 def reduce_op(
@@ -414,21 +406,6 @@ _min_max_mapping: _MappingDictType = {
 def max(data_0: Sequence[Var], /) -> Var:
     xs = list(data_0)
     dtype_in = xs[0].unwrap_tensor().dtype
-    if dtype_in == np.int64:
-        # The max, min, and clip operator appears to be strangely broken in onnxruntime
-        # See: https://github.com/microsoft/onnxruntime/pull/25280
-        # We work around it by using the where operator in those
-        # cases. That only works reasonably if we have two inputs
-        # (which should always be the case for how we use this
-        # operator in ndonnx).
-        try:
-            x, y = data_0
-        except IndexError:
-            raise ValueError(
-                f"workaround for 'Max' operator is only available for two inputs got `{len(data_0)}`"
-            )
-        return where(greater(x, y), x, y)
-
     if via_dtype := _detour_type(dtype_in, _min_max_mapping):
         if isinstance(via_dtype, Warn):
             _warn_lossy("max", dtype_in, via_dtype.ty)
@@ -442,23 +419,9 @@ def max(data_0: Sequence[Var], /) -> Var:
 def min(data_0: Sequence[Var], /) -> Var:
     xs = list(data_0)
     dtype_in = xs[0].unwrap_tensor().dtype
-    if dtype_in == np.int64:
-        # The max, min, and clip operator appears to be strangely broken in onnxruntime
-        # See: https://github.com/microsoft/onnxruntime/pull/25280
-        # We work around it by using the where operator in those
-        # cases. That only works reasonably if we have two inputs
-        # (which should always be the case for how we use this
-        # operator in ndonnx).
-        try:
-            x, y = data_0
-        except IndexError:
-            raise ValueError(
-                f"workaround for 'Min' operator is only available for two inputs got `{len(data_0)}`"
-            )
-        return where(less(x, y), x, y)
     if via_dtype := _detour_type(dtype_in, _min_max_mapping):
         if isinstance(via_dtype, Warn):
-            _warn_lossy("max", dtype_in, via_dtype.ty)
+            _warn_lossy("min", dtype_in, via_dtype.ty)
             via_dtype = via_dtype.ty
         xs = [op.cast(x, to=via_dtype) for x in xs]
         out = op.min(xs)
@@ -591,8 +554,7 @@ def where(
         lambda x, y: op.where(condition, x, y),
         mapping={
             (np.bool_,): np.uint8,
-            (np.int8, np.int16, np.uint16): np.int32,
-            (np.uint32,): np.int64,
+            (np.int16, np.uint16): np.int32,
             # cast to int64 and back should be lossless,
             # but this is technically not specified.
             (np.uint64,): np.int64,
@@ -701,7 +663,6 @@ def trilu(
             (
                 np.int8,
                 np.int16,
-                np.int32,
                 np.uint8,
                 np.uint16,
                 np.uint32,
@@ -756,16 +717,9 @@ def matmul(
     return _wrap_binary(
         op.matmul,
         mapping={
-            # ORT's implementation of 8 bit matmul is buggy for
-            # 0-sized input
-            (np.int8, np.uint8): np.int32,
-            # ORT does not implement matmul for 16 bit ints at all
-            (np.int16, np.uint16): np.int32,
-            # The onnx specification does not guarantee that the
-            # overflow the bitcast nor that the overflow semantics end
-            # up lossless, but it seems pretty reasonable in practice
-            # and is what onnxruntime does. Ideally this should still
-            # be fixed upstream.
+            # ORT does not implement matmul for 8 and 16 bit ints at all
+            (np.int8, np.uint8, np.int16, np.uint16): np.int32,
+            # ORT's uint matmul kernels fail on zero-sized inputs
             (np.uint32,): np.int32,
             (np.uint64,): np.int64,
         },
