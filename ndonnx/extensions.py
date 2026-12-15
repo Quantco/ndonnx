@@ -35,6 +35,12 @@ def isin(x: ndx.Array, /, items: Sequence[ISIN_SCALAR]) -> ndx.Array:
     -------
     out: Array
         Array of booleans indicating whether each element of ``x`` is in ``items``.
+
+    Raises
+    ------
+    TypeError
+        If any item is incompatible with the data type of ``x`` (e.g. a
+        string item for a numeric array).
     """
     return ndx.Array._from_tyarray(x._tyarray.isin(items))
 

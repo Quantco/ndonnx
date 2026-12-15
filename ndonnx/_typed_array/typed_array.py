@@ -790,6 +790,11 @@ class TyArrayBase(ABC):
         -------
         out: Array
             Array of booleans indicating whether each element of ``x`` is in ``items``.
+
+        Raises
+        ------
+        TypeError
+            If any item is incompatible with the data type of ``self``.
         """
         raise _make_type_error("isin", self.dtype)
 
