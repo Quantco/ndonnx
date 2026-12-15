@@ -179,6 +179,16 @@ def test_static_map(x, mapping, default, expected):
             [np.float32(np.nan), np.float32(1.0)],
             [False, True],
         ),
+        # nan items never match, irrespective of the array's data type
+        (np.array(["a", "nan"]), [np.nan], [False, False]),
+        (np.array(["a", "nan"]), ["a", np.nan], [True, False]),
+        # integer items outside the array's data type range never match
+        (np.array([1, 44], np.int8), [300], [False, False]),
+        (np.array([1, 44], np.int8), [300, 1], [True, False]),
+        (np.array([1, 44], np.int8), [np.int64(300)], [False, False]),
+        (np.array([1, 2], np.uint8), [-1], [False, False]),
+        (np.array([1, 2]), [2**64], [False, False]),
+        (np.array([1, 2]), [2**64, 1], [True, False]),
     ],
 )
 def test_isin(np_arr, test_items, desired):
@@ -198,7 +208,6 @@ def test_isin(np_arr, test_items, desired):
         # string array, numeric items
         (np.array(["a", "1"]), [1]),
         (np.array(["a", "1"]), [1, 2]),
-        (np.array(["a", "nan"]), [np.nan]),
         # mixed items
         (np.array([1, 2]), [1, "a"]),
         (np.array(["1", "b"]), ["a", 1]),

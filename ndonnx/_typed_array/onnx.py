@@ -916,11 +916,30 @@ class TyArray(TyArrayBase):
             if not (isinstance(el, float | np.floating) and np.isnan(el))
         ]
 
+        # Strings are only comparable with strings and numbers only with
+        # numbers or booleans.
+        valid_types: tuple[type, ...] = (
+            (str,)
+            if isinstance(self, TyArrayUtf8)
+            else (bool, int, float, np.bool_, np.integer, np.floating)
+        )
+        for el in items:
+            if not isinstance(el, valid_types):
+                raise TypeError(
+                    f"comparison value `{el!r}` for 'isin' is incompatible with "
+                    f"array of data type `{self.dtype}`"
+                )
+
+        # Filter out integers outside the data type's range since they never match
+        if isinstance(self, TyArrayInteger):
+            info = np.iinfo(self.dtype.unwrap_numpy())
+            items = [
+                el
+                for el in items
+                if not isinstance(el, int | np.integer) or info.min <= el <= info.max
+            ]
+
         np_items = np.asarray(items)
-        if np_items.dtype.kind not in "Uiufb":
-            raise ValueError(
-                f"unexpected type in 'items' for 'isin' on `{self.dtype}`: `{items}`"
-            )
 
         # Optimizations:
         if len(np_items) == 0:
