@@ -9,7 +9,7 @@
 **Other changes**
 
 - [ndonnx.any][], [ndonnx.all][], [ndonnx.max][], and [ndonnx.min][] now yield more efficient graphs and preserve statically known output shapes.
-- [ndonnx.sign][], [ndonnx.max][], and [ndonnx.min][] with `int64` operands no longer detour through `float32` or `where`, because the underlying bug is fixed in `onnxruntime >=1.32.0`.
+- [ndonnx.sign][], [ndonnx.maximum][], and [ndonnx.minimum][] with `int64` operands no longer detour through `float32` or `where`, because the underlying bug is fixed in `onnxruntime >=1.32.0`.
 - [ndonnx.where][] with `int8` or `uint32` operands and [ndonnx.trilu][] with `int32` operands no longer detour through another dtype, because `onnxruntime >=1.32.0` supports these types natively.
 - [ndonnx.cos][] with `float64` operands no longer emits a lossy cast warning, because `onnxruntime >=1.32.0` supports `float64` natively.
 - `matmul` with `int8`, `uint8`, `int16`, and `uint16` operands now detours through `int32` due to avoid lacking/buggy support in `onnxruntime`.
