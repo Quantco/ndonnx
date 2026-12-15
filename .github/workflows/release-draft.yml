@@ -1,0 +1,40 @@
+name: Release draft
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  release-draft:
+    name: Update release draft
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Pixi
+        uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e # v0.11.3
+      - name: Replace release draft with the latest changelog section
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(pixi run release-notes --version)
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$version" > /dev/null 2>&1; then
+            echo "$version is already tagged; nothing to draft."
+            exit 0
+          fi
+          pixi run release-notes > notes.md
+
+          # Only delete drafts created by this workflow; they are identified by the
+          # header written by 'release_notes.py'.
+          for id in $(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
+              --jq '.[] | select(.draft and ((.body // "") | startswith("<!-- Auto-generated from CHANGELOG.md"))) | .id'); do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+          done
+          gh release create "$version" --draft --title "$version" --notes-file notes.md
