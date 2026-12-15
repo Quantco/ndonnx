@@ -189,6 +189,34 @@ def test_isin(np_arr, test_items, desired):
 
 
 @pytest.mark.parametrize(
+    "np_arr, test_items",
+    [
+        # numeric array, string items
+        (np.array([1, 2]), ["1"]),
+        (np.array([1, 2]), ["1", "x"]),
+        (np.array([True, False]), ["True"]),
+        # string array, numeric items
+        (np.array(["a", "1"]), [1]),
+        (np.array(["a", "1"]), [1, 2]),
+        (np.array(["a", "nan"]), [np.nan]),
+        # mixed items
+        (np.array([1, 2]), [1, "a"]),
+        (np.array(["1", "b"]), ["a", 1]),
+        # unsupported item types
+        (np.array([1, 2]), [np.datetime64("2020-01-01")]),
+        (np.array([1, 2]), [b"1", b"2"]),
+        # masked arrays
+        (np.ma.MaskedArray([1, 2], mask=[False, False]), ["1"]),
+        (np.ma.MaskedArray(["a", "1"], mask=[False, False]), [1]),
+    ],
+)
+def test_isin_raises_on_incompatible_items(np_arr, test_items):
+    arr = ndx.asarray(np_arr)
+    with pytest.raises(TypeError, match="for 'isin' is incompatible with"):
+        nda.isin(arr, test_items)
+
+
+@pytest.mark.parametrize(
     "dtype",
     [
         ndx.int64,
