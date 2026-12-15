@@ -181,7 +181,12 @@ class _Number(_OnnxDType[TY_ARRAY_co]):
         # large numbers. See hypothesis test examples.
 
         if all(isinstance(el, int | float) for el in [start, stop, step]):
-            return const(np.arange(start, stop, step)).astype(self)  # type: ignore
+            if all(isinstance(el, int) for el in [start, stop, step]):
+                # Avoid NumPy's platform-dependent default integer type.
+                arr = np.arange(start, stop, step, dtype=np.int64)  # type: ignore
+            else:
+                arr = np.arange(start, stop, step)  # type: ignore
+            return const(arr).astype(self)  # type: ignore
         sss = [
             const(el, self) if isinstance(el, int | float) else el.astype(self)
             for el in [start, stop, step]
@@ -916,7 +921,7 @@ class TyArray(TyArrayBase):
             if not (isinstance(el, float | np.floating) and np.isnan(el))
         ]
 
-        np_items = np.asarray(items)
+        np_items = _np_array(items)
         if np_items.dtype.kind not in "Uiufb":
             raise ValueError(
                 f"unexpected type in 'items' for 'isin' on `{self.dtype}`: `{items}`"
@@ -941,7 +946,7 @@ class TyArray(TyArrayBase):
             )
             return safe_cast(TyArray, const(default_).broadcast_to(self.dynamic_shape))
         np_arr_dtype = self.dtype.unwrap_numpy()
-        np_keys = np.array(list(mapping.keys()))
+        np_keys = _np_array(list(mapping.keys()))
 
         result_np_dtype_key = np.result_type(np_arr_dtype, np_keys)
         result_dtype_key: _OnnxDType = from_numpy_dtype(result_np_dtype_key)
@@ -949,7 +954,7 @@ class TyArray(TyArrayBase):
         if result_dtype_key != self.dtype:
             return self.astype(result_dtype_key).apply_mapping(mapping, default)
 
-        values = np.array(list(mapping.values()))
+        values = _np_array(list(mapping.values()))
         if values.dtype.kind in ("O", "U"):
             values = values.astype(str)
             # Don't use values.dtype to cast the default since it may
@@ -2323,6 +2328,28 @@ def _var_to_tyarray(var: Var) -> TyArray:
     return dtype._build(var)
 
 
+def _np_array(obj: Scalar | np.ndarray | Sequence) -> np.ndarray:
+    """Like ``np.asarray``, but Python ``int`` becomes ``int64``.
+
+    ndonnx uses int64 as its default integer data type while NumPy's defaults to int32
+    on 32-bit platforms (which includes wasm).
+    """
+    if isinstance(obj, np.ndarray):
+        return obj
+    if isinstance(obj, bool):
+        return np.asarray(obj)
+    if isinstance(obj, int):
+        return np.asarray(obj, dtype=np.int64)
+    if (
+        isinstance(obj, Sequence)
+        and not isinstance(obj, str | bytes)
+        and obj
+        and all(isinstance(el, int) and not isinstance(el, bool) for el in obj)
+    ):
+        return np.asarray(obj, dtype=np.int64)
+    return np.asarray(obj)
+
+
 @overload
 def const(obj: Scalar | np.ndarray, dtype: _OnnxDType[TY_ARRAY_co]) -> TY_ARRAY_co: ...
 
@@ -2348,8 +2375,10 @@ def const(obj: Scalar | np.ndarray, dtype: _OnnxDType | None = None) -> TyArray:
                 "found array with object dtype but it contains non-string elements"
             )
         obj = obj.astype(str)
+    elif dtype is not None:
+        obj = np.asarray(obj, dtype=dtype.unwrap_numpy())
     else:
-        obj = np.asarray(obj, dtype=dtype.unwrap_numpy() if dtype is not None else None)
+        obj = _np_array(obj)
 
     return _var_to_tyarray(op.const(obj))
 
