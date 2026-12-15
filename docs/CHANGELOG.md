@@ -1,12 +1,17 @@
 # Changelog
 
-## 0.24.0 (2026-12-15)
+## 0.24.1 (unreleased)
 
 **Bug fixes**
 
-- [ndonnx.where][] now returns correct results for `uint64` values larger than `2**53` when executed with onnxruntime.
 - [ndonnx.extensions.isin][] now raises a `TypeError` if any item is incompatible with the data type of the array (e.g. a string item for a numeric array) instead of silently returning wrong results. Unsupported item types now raise a `TypeError` rather than a `ValueError`.
 - [ndonnx.extensions.isin][] no longer raises an `OverflowError` or `ValueError` for integer items outside the range of the array's data type. Such items never match.
+
+## 0.24.0 (2026-12-15)
+
+**Bug fix**
+
+- [ndonnx.where][] now returns correct results for `uint64` values larger than `2**53` when executed with onnxruntime.
 
 **Other changes**
 
