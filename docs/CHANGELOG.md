@@ -7,6 +7,10 @@
 - [ndonnx.extensions.isin][] now raises a `TypeError` if any item is incompatible with the data type of the array (e.g. a string item for a numeric array) instead of silently returning wrong results. Unsupported item types now raise a `TypeError` rather than a `ValueError`.
 - [ndonnx.extensions.isin][] no longer raises an `OverflowError` or `ValueError` for integer items outside the range of the array's data type. Such items never match.
 
+**Other changes**
+
+- [ndonnx.max][] and [ndonnx.min][] with integer operands no longer add an `Unsqueeze`/`Squeeze` pair around the reduction, because the underlying `int64` bug is fixed in `onnxruntime >=1.32.0`.
+
 ## 0.24.0 (2026-12-15)
 
 **Bug fix**
