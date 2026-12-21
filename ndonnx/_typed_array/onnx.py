@@ -1212,29 +1212,16 @@ class TyArrayNumber(TyArray):
         if self.ndim == 0 and axis is None:
             return self.copy()
 
-        # ReduceMin/Max in onnxruntime appears to do something buggy
-        # for int64 values in a 1D array with very large/small int64
-        # values. The axis parameter must be set for this to work,
-        # too! See test_hypothesis_examples.py:test_min
-        # TODO: File upstream issue.
-
-        if axis is None:
-            axis = tuple(range(self.ndim))
-        if isinstance(axis, int):
-            axis = (axis,)
-
-        # _axis_var normalized to positive values. It is thus safe to
-        # expand the last dimension.
         axes = _axis_var(axis, self.ndim)
         spox_op = op.reduce_min if op_name == "min" else op.reduce_max
         res = type(self)(
             spox_op(
-                self[..., None]._var,
+                self._var,
                 axes=axes,
                 keepdims=keepdims,
                 noop_with_empty_axes=False,
             )
-        ).squeeze(-1)
+        )
 
         # For zero-sized inputs, onnxruntime<1.28 (and data types that
         # are cast to a detour type in `ort_compat`) yields the correct
