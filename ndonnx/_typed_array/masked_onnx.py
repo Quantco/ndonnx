@@ -120,16 +120,7 @@ class _MaOnnxDType(DType[TY_MA_ARRAY_ONNX]):
 
 class _NNumber(_MaOnnxDType[TY_MA_ARRAY_ONNX]):
     def __ndx_result_type__(self, rhs: DType | PyScalar) -> DType | NotImplementedType:
-        if isinstance(rhs, onnx.NumericDTypes | int | float):
-            onnx_result = onnx.result_type(self._unmasked_dtype, rhs)
-        elif isinstance(rhs, NumericDTypes):
-            onnx_result = onnx.result_type(self._unmasked_dtype, rhs._unmasked_dtype)
-
-        else:
-            # No implicit promotion for bools and strings
-            return NotImplemented
-
-        return to_nullable_dtype(onnx_result)
+        return _nullable_result_type(self._unmasked_dtype, rhs)
 
 
 class NUtf8(_MaOnnxDType):
@@ -150,7 +141,7 @@ class NBool(_MaOnnxDType):
     _unmasked_dtype = onnx.bool_
 
     def __ndx_result_type__(self, rhs: DType | PyScalar) -> DType | NotImplementedType:
-        return NotImplemented
+        return _nullable_result_type(self._unmasked_dtype, rhs)
 
     def _build(
         self, data: onnx.TyArray, mask: onnx.TyArrayBool | None
@@ -785,6 +776,11 @@ class TyMaArrayBool(TyMaArray):
 
     __invert__ = _make_unary_member_same_type("__invert__")  # type: ignore
 
+    # Arithmetic with numbers, like `TyArrayBool`
+    __add__, __radd__ = _make_binary_pair(operator.add)  # type: ignore
+    __sub__, __rsub__ = _make_binary_pair(operator.sub)  # type: ignore
+    __mul__, __rmul__ = _make_binary_pair(operator.mul)  # type: ignore
+
     __and__, __rand__ = _make_binary_pair(operator.and_)  # type: ignore
     __or__, __ror__ = _make_binary_pair(operator.or_)  # type: ignore
     __xor__, __rxor__ = _make_binary_pair(operator.xor)  # type: ignore
@@ -919,6 +915,21 @@ _primitive_to_nullable: dict[onnx._OnnxDType, DTypes] = {
     onnx.float64: nfloat64,
     onnx.utf8: nutf8,
 }
+
+
+def _nullable_result_type(
+    unmasked: onnx._OnnxDType, rhs: DType | PyScalar
+) -> DType | NotImplementedType:
+    """Promote like the non-nullable data types and make the result nullable."""
+    if isinstance(rhs, NumericDTypes | NBool):
+        rhs = rhs._unmasked_dtype
+    if not isinstance(rhs, onnx.NumericDTypes | onnx.Bool | int | float):
+        # Strings and non-ONNX data types (e.g. datetime) don't promote
+        return NotImplemented
+    onnx_result = onnx.result_type(unmasked, rhs)
+    if onnx_result is NotImplemented:
+        return NotImplemented
+    return to_nullable_dtype(onnx_result)
 
 
 def to_nullable_dtype(dtype: onnx._OnnxDType | DTypes) -> DTypes:
