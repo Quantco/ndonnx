@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 import math
+import operator
 import warnings
 
 import numpy as np
@@ -323,3 +324,69 @@ def test_is_constant_on_partially_constant_array():
     assert arr._tyarray.data.is_constant
     assert not arr._tyarray.mask.is_constant
     assert not arr._tyarray.is_constant
+
+
+_NUMERIC_DTYPES = [
+    "int8",
+    "int16",
+    "int32",
+    "int64",
+    "uint8",
+    "uint16",
+    "uint32",
+    "uint64",
+    "float32",
+    "float64",
+]
+
+
+def _to_nullable(dtype: ndx.DType) -> ndx.DType:
+    return getattr(ndx, f"n{dtype}")
+
+
+@pytest.mark.parametrize("op", [operator.add, operator.sub, operator.mul])
+@pytest.mark.parametrize("other", [*_NUMERIC_DTYPES, 2, 2.5])
+@pytest.mark.parametrize("nullable_other", [False, True])
+@pytest.mark.parametrize("reflected", [False, True])
+def test_nbool_arithmetic_like_bool(op, other, nullable_other, reflected):
+    if nullable_other and not isinstance(other, str):
+        pytest.skip("Python scalars have no nullable variant")
+
+    mask = np.array([False, True])
+    b = ndx.asarray(np.array([True, False]))
+    nb = nda.make_nullable(b, ndx.asarray(mask))
+    if isinstance(other, str):
+        other = ndx.asarray(np.array([2, 3], dtype=other))
+    nother = other.astype(_to_nullable(other.dtype)) if nullable_other else other
+
+    def apply(x, y):
+        return op(y, x) if reflected else op(x, y)
+
+    expected = apply(b, other)
+    actual = apply(nb, nother)
+
+    assert actual.dtype == _to_nullable(expected.dtype)
+    actual_np = actual.unwrap_numpy()
+    np.testing.assert_array_equal(actual_np.mask, mask)
+    np.testing.assert_array_equal(
+        actual_np.data[~mask], expected.unwrap_numpy()[~mask], strict=True
+    )
+
+
+@pytest.mark.parametrize(
+    "other", [*_NUMERIC_DTYPES, "bool", 2, 2.5, True], ids=lambda x: repr(x)
+)
+@pytest.mark.parametrize("nullable_other", [False, True])
+def test_nbool_result_type_like_bool(other, nullable_other):
+    if nullable_other and not isinstance(other, str):
+        pytest.skip("Python scalars have no nullable variant")
+    if isinstance(other, str):
+        other = getattr(ndx, other)
+    nother = _to_nullable(other) if nullable_other else other
+
+    expected = _to_nullable(ndx.result_type(ndx.bool, other))
+    assert ndx.result_type(ndx.nbool, nother) == expected
+    if isinstance(other, ndx.DType):
+        assert ndx.result_type(nother, ndx.nbool) == expected
+    if nullable_other:
+        assert ndx.result_type(ndx.bool, nother) == expected

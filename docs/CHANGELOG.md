@@ -6,6 +6,7 @@
 
 - [ndonnx.extensions.isin][] now raises a `TypeError` if any item is incompatible with the data type of the array (e.g. a string item for a numeric array) instead of silently returning wrong results. Unsupported item types now raise a `TypeError` rather than a `ValueError`.
 - [ndonnx.extensions.isin][] no longer raises an `OverflowError` or `ValueError` for integer items outside the range of the array's data type. Such items never match.
+- `nbool` now promotes with numeric data types and Python scalars like `bool` does, e.g. `nbool + 1` yields `nint64`. Previously, such operations raised a `TypeError`, and [ndonnx.result_type][] raised even where the operators succeeded (e.g. `nbool` with `nint64`).
 
 **Other changes**
 
